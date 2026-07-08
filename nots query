@@ -1,0 +1,51 @@
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_ollama import OllamaEmbeddings, OllamaLLM
+from langchain_community.vectorstores import FAISS
+
+# read file
+file = open("data.txt", "r")
+text = file.read()
+
+# splitter
+splitter = RecursiveCharacterTextSplitter(
+    chunk_size=100,
+    chunk_overlap=20
+)
+
+chunks = splitter.split_text(text)
+
+# embedding
+embeddings = OllamaEmbeddings(model="phi")
+
+# vector DB
+db = FAISS.from_texts(chunks, embeddings)
+
+# query
+query = "what is ai?"
+
+# retriever with k value
+retriever = db.as_retriever(search_kwargs={"k": 3})
+
+docs = retriever.invoke(query)
+
+# context
+context = " ".join([doc.page_content for doc in docs])
+
+# LLM
+llm = OllamaLLM(model="phi")
+
+# prompt
+prompt = f"""
+Answer using the context:
+
+{context}
+
+Question:
+{query}
+"""
+
+# response
+response = llm.invoke(prompt)
+
+print("\nFinal Answer:\n")
+print(response)
